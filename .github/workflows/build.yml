@@ -33,6 +33,45 @@ jobs:
           M=build_app/android/app/src/main/AndroidManifest.xml
           sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <application android:usesCleartextTraffic="true"#' $M
 
+      - name: Force compileSdk 36 for all plugins
+        run: |
+          if [ -f build_app/android/build.gradle.kts ]; then
+            cat >> build_app/android/build.gradle.kts <<'KTS'
+
+          subprojects {
+              val forceSdk: Project.() -> Unit = {
+                  val androidExt = extensions.findByName("android")
+                  if (androidExt != null) {
+                      androidExt.withGroovyBuilder { "compileSdkVersion"(36) }
+                  }
+              }
+              if (state.executed) {
+                  forceSdk()
+              } else {
+                  afterEvaluate { forceSdk() }
+              }
+          }
+          KTS
+          else
+            cat >> build_app/android/build.gradle <<'GRADLE'
+
+          subprojects {
+              def forceSdk = { p ->
+                  if (p.hasProperty('android')) {
+                      p.android.compileSdkVersion 36
+                  }
+              }
+              if (state.executed) {
+                  forceSdk(project)
+              } else {
+                  afterEvaluate { p -> forceSdk(p) }
+              }
+          }
+          GRADLE
+          fi
+          echo "---- tail of root gradle ----"
+          tail -n 20 build_app/android/build.gradle* || true
+
       - name: Build APK
         working-directory: build_app
         run: |
