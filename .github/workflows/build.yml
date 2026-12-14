@@ -28,10 +28,16 @@ jobs:
           cp app_src/pubspec.yaml build_app/pubspec.yaml
           cp app_src/main.dart build_app/lib/main.dart
 
-      - name: Patch Android manifest (internet access)
+      - name: Patch Android manifest (internet + camera)
         run: |
           M=build_app/android/app/src/main/AndroidManifest.xml
-          sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <application android:usesCleartextTraffic="true"#' $M
+          sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.CAMERA"/>\n    <application android:usesCleartextTraffic="true"#' $M
+
+      - name: Patch minSdk (camera needs 24+)
+        run: |
+          F=$(ls build_app/android/app/build.gradle* | head -n1)
+          sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 24/; s/minSdkVersion flutter.minSdkVersion/minSdkVersion 24/' "$F"
+          grep -n minSdk "$F" || true
 
       - name: Force compileSdk 36 for all plugins
         run: |
